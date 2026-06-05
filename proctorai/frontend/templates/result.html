@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ProctorAI — Interview Result</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f7f6f3;
+    --surface: #ffffff;
+    --border: #e8e6e0;
+    --text: #1a1a1a;
+    --text-muted: #8a8680;
+    --text-light: #b8b4ae;
+    --green: #2d7a4f;
+    --green-bg: #edf7f1;
+    --green-border: #b8dfc9;
+    --yellow: #92700a;
+    --yellow-bg: #fdf8ec;
+    --yellow-border: #e8d48a;
+    --red: #c0392b;
+    --red-bg: #fdf2f1;
+    --red-border: #f5c6c2;
+    --blue: #1a5fa8;
+    --blue-bg: #eef4fc;
+    --blue-border: #bad4f0;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    padding: 32px 20px 60px;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  /* LOADING */
+  #loadingScreen {
+    position: fixed; inset: 0;
+    background: var(--bg);
+    z-index: 100;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 20px;
+    transition: opacity .4s ease;
+  }
+  #loadingScreen.hidden { opacity: 0; pointer-events: none; }
+
+  .loading-logo { display: flex; align-items: center; gap: 10px; }
+  .loading-logo-icon {
+    width: 36px; height: 36px; background: var(--text);
+    border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  }
+  .loading-logo-icon svg { width: 18px; height: 18px; }
+  .loading-logo-name { font-family: 'DM Mono', monospace; font-size: 15px; font-weight: 500; color: var(--text); }
+  .loading-logo-name span { color: var(--text-muted); }
+  .loading-bar-wrap { width: 200px; height: 3px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .loading-bar { height: 100%; background: var(--text); border-radius: 99px; width: 0%; animation: loadProgress 1.6s ease forwards; }
+  @keyframes loadProgress { 0%{width:0%} 60%{width:70%} 100%{width:100%} }
+  .loading-label { font-size: 13px; color: var(--text-muted); font-family: 'DM Mono', monospace; }
+
+  /* LAYOUT */
+  .container { max-width: 860px; margin: 0 auto; opacity: 0; transform: translateY(16px); transition: opacity .5s ease, transform .5s ease; }
+  .container.visible { opacity: 1; transform: translateY(0); }
+
+  /* TOPBAR */
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 36px; }
+  .logo-row { display: flex; align-items: center; gap: 10px; }
+  .logo-icon { width: 34px; height: 34px; background: var(--text); border-radius: 9px; display: flex; align-items: center; justify-content: center; }
+  .logo-icon svg { width: 17px; height: 17px; }
+  .logo-name { font-family: 'DM Mono', monospace; font-size: 14px; font-weight: 500; color: var(--text); }
+  .logo-name span { color: var(--text-muted); }
+  .badge-completed {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 12px; background: var(--green-bg);
+    border: 1px solid var(--green-border); border-radius: 99px;
+    font-size: 12px; font-weight: 500; color: var(--green); font-family: 'DM Mono', monospace;
+  }
+  .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+
+  /* HERO */
+  .hero {
+    background: var(--text); border-radius: 20px;
+    padding: 44px 48px; margin-bottom: 24px;
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: ''; position: absolute; top: -100px; right: -100px;
+    width: 360px; height: 360px; border-radius: 50%;
+    background: rgba(255,255,255,0.03); pointer-events: none;
+  }
+  .hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 36px; }
+  .hero-candidate { font-size: 28px; font-weight: 600; color: #fff; letter-spacing: -.5px; margin-bottom: 6px; }
+  .hero-role { font-size: 14px; color: rgba(255,255,255,0.5); display: flex; align-items: center; gap: 8px; }
+  .hero-role-badge {
+    font-family: 'DM Mono', monospace; font-size: 11px; padding: 2px 8px;
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 4px; color: rgba(255,255,255,0.7);
+  }
+  .score-ring-wrap { position: relative; flex-shrink: 0; }
+  .score-ring { width: 90px; height: 90px; transform: rotate(-90deg); }
+  .score-ring circle { fill: none; stroke-width: 6; }
+  .ring-bg { stroke: rgba(255,255,255,0.1); }
+  .ring-fill { stroke: #fff; stroke-linecap: round; stroke-dasharray: 245; stroke-dashoffset: 245; transition: stroke-dashoffset 1.5s cubic-bezier(.4,0,.2,1); }
+  .score-text-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+  .score-number { font-size: 22px; font-weight: 600; color: #fff; font-family: 'DM Mono', monospace; }
+  .score-label { font-size: 10px; color: rgba(255,255,255,0.45); text-transform: uppercase; letter-spacing: .5px; margin-top: 2px; }
+
+  .hero-stats {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 1px; background: rgba(255,255,255,0.08);
+    border-radius: 12px; overflow: hidden;
+  }
+  .hero-stat { background: rgba(255,255,255,0.04); padding: 16px 20px; }
+  .hero-stat-label { font-size: 11px; color: rgba(255,255,255,0.4); text-transform: uppercase; letter-spacing: .5px; font-family: 'DM Mono', monospace; margin-bottom: 6px; }
+  .hero-stat-value { font-size: 18px; font-weight: 600; color: #fff; letter-spacing: -.3px; }
+  .hero-stat-value.grade { font-family: 'DM Mono', monospace; }
+
+  /* CARDS */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 28px 30px; }
+  .card-title {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .7px; color: var(--text-muted); margin-bottom: 18px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title svg { width: 13px; height: 13px; }
+
+  .rec-badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; margin-bottom: 14px; }
+  .rec-badge.strong-yes { background: var(--green-bg); border: 1px solid var(--green-border); color: var(--green); }
+  .rec-badge.yes        { background: var(--blue-bg);  border: 1px solid var(--blue-border);  color: var(--blue); }
+  .rec-badge.maybe      { background: var(--yellow-bg);border: 1px solid var(--yellow-border);color: var(--yellow); }
+  .rec-badge.no         { background: var(--red-bg);   border: 1px solid var(--red-border);   color: var(--red); }
+  .rec-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .summary-text { font-size: 13.5px; color: var(--text-muted); line-height: 1.65; }
+
+  .tag-list { display: flex; flex-direction: column; gap: 9px; }
+  .tag-item { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; color: var(--text); line-height: 1.45; }
+  .tag-icon { width: 18px; height: 18px; border-radius: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+  .tag-icon.green { background: var(--green-bg); color: var(--green); }
+  .tag-icon.red   { background: var(--red-bg);   color: var(--red); }
+  .tag-icon svg { width: 10px; height: 10px; }
+
+  .cheat-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .cheat-row:last-child { border-bottom: none; }
+  .cheat-label { color: var(--text-muted); }
+  .cheat-count { font-family: 'DM Mono', monospace; font-size: 12px; padding: 2px 8px; border-radius: 4px; }
+  .cheat-count.zero { background: var(--green-bg); color: var(--green); }
+  .cheat-count.low  { background: var(--yellow-bg); color: var(--yellow); }
+  .cheat-count.high { background: var(--red-bg); color: var(--red); }
+
+  /* Q&A */
+  .full-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 28px 30px; margin-bottom: 20px; }
+  .qa-item { padding: 18px 0; border-bottom: 1px solid var(--border); animation: fadeUp .4s ease both; }
+  .qa-item:last-child { border-bottom: none; padding-bottom: 0; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  .qa-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
+  .qa-q-num { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-light); flex-shrink: 0; padding-top: 1px; }
+  .qa-question { font-size: 14px; font-weight: 500; color: var(--text); flex: 1; line-height: 1.5; }
+  .qa-score-pill { flex-shrink: 0; font-family: 'DM Mono', monospace; font-size: 12px; padding: 3px 9px; border-radius: 99px; border: 1px solid; }
+  .qa-score-pill.high   { color: var(--green); border-color: var(--green-border); background: var(--green-bg); }
+  .qa-score-pill.medium { color: var(--yellow); border-color: var(--yellow-border); background: var(--yellow-bg); }
+  .qa-score-pill.low    { color: var(--red); border-color: var(--red-border); background: var(--red-bg); }
+  .qa-answer { font-size: 13px; color: var(--text-muted); line-height: 1.6; margin-bottom: 10px; }
+  .qa-feedback { font-size: 12px; color: var(--text-muted); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; line-height: 1.55; }
+  .qa-verdict { display: inline-flex; align-items: center; font-family: 'DM Mono', monospace; font-size: 10px; padding: 2px 7px; border-radius: 3px; margin-right: 8px; text-transform: uppercase; letter-spacing: .3px; }
+  .verdict-excellent { background: var(--green-bg); color: var(--green); }
+  .verdict-good      { background: var(--blue-bg);  color: var(--blue); }
+  .verdict-average   { background: var(--yellow-bg);color: var(--yellow); }
+  .verdict-poor      { background: var(--red-bg);   color: var(--red); }
+
+  /* FOOTER */
+  .result-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; flex-wrap: wrap; gap: 12px; }
+  .footer-meta { font-size: 12px; color: var(--text-light); font-family: 'DM Mono', monospace; }
+  .btn-new {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 10px 18px; background: var(--text); color: #fff;
+    border: none; border-radius: 8px; font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500; cursor: pointer;
+    transition: opacity .15s; text-decoration: none;
+  }
+  .btn-new:hover { opacity: .82; }
+  .btn-new svg { width: 14px; height: 14px; }
+
+  /* Duration badge */
+  .duration-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; color: rgba(255,255,255,0.5);
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 6px; padding: 4px 10px; font-family: 'DM Mono', monospace;
+    margin-top: 12px;
+  }
+
+  @media (max-width: 640px) {
+    .hero { padding: 28px 24px; }
+    .hero-top { flex-direction: column-reverse; align-items: flex-start; }
+    .hero-stats { grid-template-columns: 1fr 1fr; }
+    .hero-stats .hero-stat:last-child { grid-column: span 2; }
+    .grid-2 { grid-template-columns: 1fr; }
+    .card, .full-card { padding: 22px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="loadingScreen">
+  <div class="loading-logo">
+    <div class="loading-logo-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      </svg>
+    </div>
+    <div class="loading-logo-name">Proctor<span>AI</span></div>
+  </div>
+  <div class="loading-bar-wrap"><div class="loading-bar"></div></div>
+  <div class="loading-label">Generating report…</div>
+</div>
+
+<div class="container" id="mainContent">
+
+  <div class="topbar">
+    <div class="logo-row">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+      </div>
+      <div class="logo-name">Proctor<span>AI</span></div>
+    </div>
+    <div class="badge-completed"><div class="badge-dot"></div>Interview Completed</div>
+  </div>
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-top">
+      <div>
+        <div class="hero-candidate" id="heroName">—</div>
+        <div class="hero-role">Interview for &nbsp;<span class="hero-role-badge" id="heroRole">—</span></div>
+        <div class="duration-chip" id="durationChip" style="display:none">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span id="durationText">—</span>
+        </div>
+      </div>
+      <div class="score-ring-wrap">
+        <svg class="score-ring" viewBox="0 0 90 90">
+          <circle class="ring-bg" cx="45" cy="45" r="39"/>
+          <circle class="ring-fill" id="ringFill" cx="45" cy="45" r="39"/>
+        </svg>
+        <div class="score-text-overlay">
+          <span class="score-number" id="scoreNumber">0</span>
+          <span class="score-label">score</span>
+        </div>
+      </div>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="hero-stat-label">Grade</div>
+        <div class="hero-stat-value grade" id="statGrade">—</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-label">Recommendation</div>
+        <div class="hero-stat-value" id="statVerdict" style="font-size:13px;line-height:1.3">—</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-label">Incidents</div>
+        <div class="hero-stat-value" id="statIncidents">0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 1 -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        Hire Recommendation
+      </div>
+      <div class="rec-badge" id="recBadge"><div class="rec-dot"></div><span id="recText">—</span></div>
+      <div class="summary-text" id="summaryText">—</div>
+    </div>
+    <div class="card">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        Top Strengths
+      </div>
+      <div class="tag-list" id="strengthsList"></div>
+    </div>
+  </div>
+
+  <!-- Row 2 -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        Areas to Improve
+      </div>
+      <div class="tag-list" id="improveList"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        Proctoring Summary
+      </div>
+      <div id="cheatSummary"></div>
+    </div>
+  </div>
+
+  <!-- Q&A -->
+  <div class="full-card">
+    <div class="card-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      Answer Breakdown
+    </div>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:20px">Detailed AI evaluation of each response.</p>
+    <div id="qaList"></div>
+  </div>
+
+  <div class="result-footer">
+    <div class="footer-meta" id="footerMeta">ProctorAI v2025 · Secure Interview Platform</div>
+    <a href="/" class="btn-new">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      Back to Home
+    </a>
+  </div>
+</div>
+
+<script>
+  // exam.html stores everything under 'proctor_report'
+  let report = null;
+  try { report = JSON.parse(sessionStorage.getItem('proctor_report') || 'null'); } catch(e){}
+
+  function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  function animateScore(score){
+    const pct = Math.max(0, Math.min(100, score));
+    setTimeout(()=>{ document.getElementById('ringFill').style.strokeDashoffset = 245 - (pct/100)*245; }, 200);
+    let cur=0; const inc=pct/87;
+    const t=setInterval(()=>{ cur=Math.min(cur+inc,pct); document.getElementById('scoreNumber').textContent=Math.round(cur); if(cur>=pct)clearInterval(t); },16);
+  }
+
+  function recClass(rec){
+    if(!rec) return 'maybe';
+    const r=rec.toLowerCase();
+    if(r.includes('strong yes')) return 'strong-yes';
+    if(r.includes('yes'))  return 'yes';
+    if(r.includes('no'))   return 'no';
+    return 'maybe';
+  }
+
+  function pillClass(s){ return s>=7?'high':s>=4?'medium':'low'; }
+
+  function verdictClass(v){
+    if(!v) return '';
+    const l=v.toLowerCase();
+    if(l==='excellent') return 'verdict-excellent';
+    if(l==='good')      return 'verdict-good';
+    if(l==='average')   return 'verdict-average';
+    return 'verdict-poor';
+  }
+
+  function fmtDuration(secs){
+    if(!secs) return null;
+    const m=Math.floor(secs/60), s=secs%60;
+    return m>0 ? `${m}m ${s}s` : `${s}s`;
+  }
+
+  function render(){
+    if(!report){
+      document.getElementById('heroName').textContent = 'No result data';
+      document.getElementById('heroRole').textContent = '—';
+      document.getElementById('summaryText').textContent = 'Please complete an interview first.';
+      return;
+    }
+
+    const name       = report.candidate   || 'Candidate';
+    const role       = report.exam_title  || 'Interview';
+    const score      = report.overall_score || 0;
+    const cheatCount = report.cheat_count  || 0;
+    const answers    = report.answers      || [];
+    const duration   = report.duration;
+
+    document.getElementById('heroName').textContent = name;
+    document.getElementById('heroRole').textContent = role;
+    document.getElementById('statGrade').textContent = report.grade || '—';
+    document.getElementById('statVerdict').textContent = report.hire_recommendation || '—';
+    document.getElementById('statIncidents').textContent = cheatCount;
+    animateScore(score);
+
+    if(duration){
+      const d = fmtDuration(duration);
+      if(d){ document.getElementById('durationText').textContent = d; document.getElementById('durationChip').style.display='inline-flex'; }
+    }
+
+    const badge = document.getElementById('recBadge');
+    badge.className = `rec-badge ${recClass(report.hire_recommendation)}`;
+    document.getElementById('recText').textContent = report.hire_recommendation || '—';
+    document.getElementById('summaryText').textContent = report.summary || '—';
+
+    document.getElementById('strengthsList').innerHTML =
+      (report.top_strengths||[]).map(s=>`
+        <div class="tag-item">
+          <div class="tag-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <span>${esc(s)}</span>
+        </div>`).join('') || '<div style="font-size:13px;color:var(--text-muted)">—</div>';
+
+    document.getElementById('improveList').innerHTML =
+      (report.areas_to_improve||[]).map(s=>`
+        <div class="tag-item">
+          <div class="tag-icon red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+          <span>${esc(s)}</span>
+        </div>`).join('') || '<div style="font-size:13px;color:var(--text-muted)">—</div>';
+
+    const cCls = cheatCount===0?'zero':cheatCount<=3?'low':'high';
+    const integrity = cheatCount===0?'Clean':cheatCount<=3?'Minor Issues':'Flagged';
+    document.getElementById('cheatSummary').innerHTML = `
+      <div class="cheat-row"><span class="cheat-label">Total Incidents</span><span class="cheat-count ${cCls}">${cheatCount}</span></div>
+      <div class="cheat-row"><span class="cheat-label">Integrity Status</span><span class="cheat-count ${cCls}">${integrity}</span></div>
+      <div class="cheat-row"><span class="cheat-label">Webcam Monitoring</span><span class="cheat-count zero">Active</span></div>
+      <div class="cheat-row"><span class="cheat-label">Tab Switch Guard</span><span class="cheat-count zero">Active</span></div>`;
+
+    document.getElementById('qaList').innerHTML = answers.length === 0
+      ? '<div style="font-size:13px;color:var(--text-muted);padding:12px 0">No answer data available.</div>'
+      : answers.map((a,i)=>`
+          <div class="qa-item" style="animation-delay:${i*50}ms">
+            <div class="qa-header">
+              <span class="qa-q-num">Q${i+1}</span>
+              <span class="qa-question">${esc(a.question||'')}</span>
+              <span class="qa-score-pill ${pillClass(a.score||0)}">${a.score||0}/10</span>
+            </div>
+            <p class="qa-answer">${esc(a.answer||'(No answer provided)')}</p>
+            ${a.feedback?`<div class="qa-feedback">
+              ${a.verdict?`<span class="qa-verdict ${verdictClass(a.verdict)}">${esc(a.verdict)}</span>`:''}
+              ${esc(a.feedback)}</div>`:''}
+          </div>`).join('');
+
+    const now = new Date();
+    document.getElementById('footerMeta').textContent =
+      `ProctorAI v2025 · ${now.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})} ${now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`;
+  }
+
+  window.addEventListener('load', ()=>{
+    setTimeout(()=>{
+      document.getElementById('loadingScreen').classList.add('hidden');
+      render();
+      setTimeout(()=>document.getElementById('mainContent').classList.add('visible'),100);
+    }, 1600);
+  });
+</script>
+</body>
+</html>

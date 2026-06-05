@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ProctorAI — Candidate Entry</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f7f6f3;
+    --surface: #ffffff;
+    --border: #e8e6e0;
+    --border-focus: #1a1a1a;
+    --text: #1a1a1a;
+    --text-muted: #8a8680;
+    --accent: #1a1a1a;
+    --accent-light: #f0ede8;
+    --green: #2d7a4f;
+    --green-bg: #edf7f1;
+    --error: #c0392b;
+    --error-bg: #fdf2f1;
+    --radius: 12px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  .wrapper {
+    width: 100%;
+    max-width: 900px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 8px 40px rgba(0,0,0,0.08);
+    animation: fadeIn .4s ease;
+    position: relative;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* LEFT PANEL */
+  .left-panel {
+    background: var(--text);
+    padding: 48px 44px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .left-panel::before {
+    content: '';
+    position: absolute;
+    top: -80px; right: -80px;
+    width: 280px; height: 280px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.04);
+    pointer-events: none;
+  }
+
+  .left-panel::after {
+    content: '';
+    position: absolute;
+    bottom: -60px; left: -60px;
+    width: 220px; height: 220px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.03);
+    pointer-events: none;
+  }
+
+  .logo-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-icon {
+    width: 34px; height: 34px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+
+  .logo-icon svg { width: 17px; height: 17px; }
+
+  .logo-name {
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    font-weight: 500;
+    color: rgba(255,255,255,0.9);
+  }
+
+  .logo-name span { color: rgba(255,255,255,0.4); }
+
+  .left-content { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 40px 0 20px; }
+
+  .left-content h2 {
+    font-size: 28px;
+    font-weight: 600;
+    color: #fff;
+    letter-spacing: -.5px;
+    line-height: 1.25;
+    margin-bottom: 14px;
+  }
+
+  .left-content p {
+    font-size: 14px;
+    color: rgba(255,255,255,0.55);
+    line-height: 1.6;
+    margin-bottom: 32px;
+  }
+
+  .feature-list { display: flex; flex-direction: column; gap: 12px; }
+
+  .feature-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    font-size: 13px;
+    color: rgba(255,255,255,0.7);
+  }
+
+  .feature-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.35);
+    flex-shrink: 0;
+  }
+
+  .left-footer {
+    font-size: 11px;
+    color: rgba(255,255,255,0.3);
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* RIGHT PANEL */
+  .right-panel {
+    padding: 48px 44px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .right-panel h1 {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -.35px;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .right-panel .subtitle {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-bottom: 32px;
+  }
+
+  .field { margin-bottom: 18px; }
+
+  label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .7px;
+    margin-bottom: 8px;
+  }
+
+  input {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--bg);
+    outline: none;
+    transition: border-color .15s, background .15s;
+  }
+
+  input:focus {
+    border-color: var(--border-focus);
+    background: var(--surface);
+  }
+
+  input::placeholder { color: #c4c0b8; }
+
+  .alert {
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 18px;
+    display: none;
+    align-items: flex-start;
+    gap: 9px;
+  }
+
+  .alert.show { display: flex; }
+
+  .alert-error {
+    background: var(--error-bg);
+    border: 1px solid #f5c6c2;
+    color: var(--error);
+  }
+
+  .alert-success {
+    background: var(--green-bg);
+    border: 1px solid #b8dfc9;
+    color: var(--green);
+  }
+
+  .alert svg { width: 15px; height: 15px; flex-shrink: 0; margin-top: 1px; }
+
+  .btn {
+    width: 100%;
+    padding: 13px;
+    background: var(--text);
+    color: #fff;
+    border: none;
+    border-radius: 9px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity .15s, transform .1s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    letter-spacing: .1px;
+    position: relative;
+  }
+
+  .btn:hover:not(:disabled) { opacity: .82; }
+  .btn:active:not(:disabled) { transform: scale(.99); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+  .btn .spinner {
+    width: 15px; height: 15px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+    display: none;
+  }
+
+  .btn.loading .spinner { display: block; }
+  .btn.loading .btn-text { display: none; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .divider {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin: 20px 0;
+    position: relative;
+  }
+
+  .divider::before, .divider::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: calc(50% - 24px);
+    height: 1px;
+    background: var(--border);
+  }
+
+  .divider::before { left: 0; }
+  .divider::after { right: 0; }
+
+  .info-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: var(--text-muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+
+  .info-row svg { width: 13px; height: 13px; flex-shrink: 0; }
+
+  /* Success state */
+  .verify-success {
+    display: none;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .verify-success.show { display: flex; }
+
+  .candidate-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+
+  .candidate-card .name {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .candidate-card .role {
+    font-size: 13px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .role-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    background: var(--text);
+    color: #fff;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    font-family: 'DM Mono', monospace;
+  }
+
+  @media (max-width: 680px) {
+    .wrapper { grid-template-columns: 1fr; }
+    .left-panel { display: none; }
+    .right-panel { padding: 36px 28px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+  <!-- LEFT PANEL -->
+  <div class="left-panel">
+    <div class="logo-row">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+      </div>
+      <div class="logo-name">Proctor<span>AI</span></div>
+    </div>
+
+    <div class="left-content">
+      <h2>Secure AI‑Powered Interview Platform</h2>
+      <p>Your session is monitored in real-time to ensure a fair and transparent evaluation for all candidates.</p>
+
+      <div class="feature-list">
+        <div class="feature-item"><div class="feature-dot"></div>AI-evaluated responses with instant feedback</div>
+        <div class="feature-item"><div class="feature-dot"></div>Real-time proctoring via webcam & audio</div>
+        <div class="feature-item"><div class="feature-dot"></div>Automatic cheat detection & logging</div>
+        <div class="feature-item"><div class="feature-dot"></div>Comprehensive interview report on completion</div>
+      </div>
+    </div>
+
+    <div class="left-footer">ProctorAI v2025 · Secure Interview Platform</div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel">
+    <!-- Verify Form -->
+    <div id="verifyForm">
+      <h1>Welcome</h1>
+      <p class="subtitle">Enter your full name to begin the interview.</p>
+
+      <div id="alertBox" class="alert"></div>
+
+      <div class="field">
+        <label>Full Name</label>
+        <input type="text" id="nameInput" placeholder="e.g. Ahmed Khan" autocomplete="name" autofocus/>
+      </div>
+
+      <button class="btn" id="verifyBtn" onclick="verifyCandidate()">
+        <span class="btn-text">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:4px"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Verify & Continue
+        </span>
+        <span class="spinner"></span>
+      </button>
+
+      <div class="divider">requirements</div>
+
+      <div class="info-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        Webcam &amp; microphone access required. Ensure a well-lit, quiet environment.
+      </div>
+    </div>
+
+    <!-- Success State -->
+    <div class="verify-success" id="successView">
+      <div>
+        <h1>Identity Verified</h1>
+        <p class="subtitle">You are registered for the following interview.</p>
+      </div>
+
+      <div class="candidate-card">
+        <div class="name" id="candidateNameDisplay">—</div>
+        <div class="role">
+          Interview Role: <span class="role-badge" id="roleDisplay">—</span>
+        </div>
+      </div>
+
+      <div class="info-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Fullscreen mode will be required. Tab switching is monitored and logged.
+      </div>
+
+      <button class="btn" id="startBtn" onclick="startExam()">
+        <span class="btn-text">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:4px"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Start Interview
+        </span>
+        <span class="spinner"></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let verifiedName = '';
+  let verifiedRole = '';
+
+  function showAlert(msg, type) {
+    const box = document.getElementById('alertBox');
+    box.className = `alert alert-${type} show`;
+    const icon = type === 'error'
+      ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`
+      : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+    box.innerHTML = icon + `<span>${msg}</span>`;
+  }
+
+  async function verifyCandidate() {
+    const name = document.getElementById('nameInput').value.trim();
+    if (!name) { showAlert('Please enter your full name.', 'error'); return; }
+
+    const btn = document.getElementById('verifyBtn');
+    btn.classList.add('loading');
+    btn.disabled = true;
+
+    try {
+      const res = await fetch('/api/verify-candidate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        verifiedName = data.candidate_name;
+        verifiedRole = data.interview_role;
+        document.getElementById('candidateNameDisplay').textContent = verifiedName;
+        document.getElementById('roleDisplay').textContent = verifiedRole;
+        document.getElementById('verifyForm').style.display = 'none';
+        document.getElementById('successView').classList.add('show');
+      } else {
+        showAlert(data.error || 'Verification failed. Please try again.', 'error');
+      }
+    } catch (e) {
+      showAlert('Network error. Please check your connection.', 'error');
+    } finally {
+      btn.classList.remove('loading');
+      btn.disabled = false;
+    }
+  }
+
+  function startExam() {
+    const btn = document.getElementById('startBtn');
+    btn.classList.add('loading');
+    btn.disabled = true;
+
+    const params = new URLSearchParams({ name: verifiedName, title: verifiedRole });
+    window.location.href = `/exam?${params}`;
+  }
+
+  document.getElementById('nameInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') verifyCandidate();
+  });
+</script>
+</body>
+</html>

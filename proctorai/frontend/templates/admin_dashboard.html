@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ProctorAI — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #f7f6f3;
+  --surface: #ffffff;
+  --surface2: #f2f0ec;
+  --border: #e8e6e0;
+  --text: #1a1a1a;
+  --text-muted: #8a8680;
+  --accent: #1a1a1a;
+  --green: #2d7a4f;
+  --green-bg: #edf7f1;
+  --red: #c0392b;
+  --red-bg: #fdf2f1;
+  --amber: #b45309;
+  --amber-bg: #fef3e2;
+  --blue: #1d4ed8;
+  --blue-bg: #eff3ff;
+  --radius: 12px;
+}
+
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* ---- SIDEBAR ---- */
+.sidebar {
+  position: fixed; left: 0; top: 0; bottom: 0; width: 220px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  padding: 24px 16px;
+  z-index: 100;
+}
+
+.logo-row { display: flex; align-items: center; gap: 9px; padding: 0 8px; margin-bottom: 32px; }
+.logo-icon { width: 32px; height: 32px; background: var(--text); border-radius: 9px; display: flex; align-items: center; justify-content: center; }
+.logo-icon svg { width: 16px; height: 16px; }
+.logo-name { font-family: 'DM Mono', monospace; font-size: 14px; font-weight: 500; color: var(--text); }
+.logo-name span { color: var(--text-muted); }
+
+nav { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+
+.nav-label {
+  font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px;
+  color: var(--text-muted); padding: 0 10px; margin: 12px 0 4px;
+}
+
+.nav-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 9px 10px; border-radius: 8px;
+  font-size: 13.5px; font-weight: 500; color: var(--text-muted);
+  cursor: pointer; transition: all .15s; border: none; background: none;
+  text-align: left; width: 100%;
+}
+.nav-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: var(--text); color: #fff; }
+.nav-item.active svg { stroke: #fff; }
+
+.sidebar-footer { padding: 0 8px; border-top: 1px solid var(--border); padding-top: 16px; }
+.admin-email { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.logout-btn {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 13px; color: var(--red); font-weight: 500; text-decoration: none;
+  padding: 7px 0;
+}
+.logout-btn svg { width: 15px; height: 15px; }
+
+/* ---- MAIN ---- */
+.main { margin-left: 220px; padding: 32px 36px; min-height: 100vh; }
+
+.page-header { margin-bottom: 28px; }
+.page-header h1 { font-size: 22px; font-weight: 600; letter-spacing: -.3px; }
+.page-header p { font-size: 14px; color: var(--text-muted); margin-top: 3px; }
+
+/* ---- TAB VIEWS ---- */
+.tab-view { display: none; }
+.tab-view.active { display: block; }
+
+/* ---- STATS ---- */
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 28px; }
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+}
+.stat-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; color: var(--text-muted); margin-bottom: 8px; }
+.stat-value { font-size: 28px; font-weight: 600; letter-spacing: -.5px; color: var(--text); }
+.stat-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+/* ---- TABLE SECTION ---- */
+.section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+
+.section-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.section-title { font-size: 14px; font-weight: 600; }
+
+.btn-sm {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 7px 13px; border-radius: 7px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12.5px; font-weight: 500; cursor: pointer;
+  border: 1.5px solid var(--border); background: var(--surface);
+  color: var(--text); transition: all .15s;
+}
+.btn-sm:hover { background: var(--surface2); }
+.btn-sm.primary { background: var(--text); color: #fff; border-color: var(--text); }
+.btn-sm.primary:hover { opacity: .85; }
+.btn-sm.danger { color: var(--red); border-color: #f5c6c2; }
+.btn-sm.danger:hover { background: var(--red-bg); }
+.btn-sm svg { width: 13px; height: 13px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+thead th {
+  text-align: left; padding: 10px 20px;
+  font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px;
+  color: var(--text-muted); background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+tbody td { padding: 12px 20px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover td { background: #fafaf8; }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border-radius: 20px;
+  font-size: 11.5px; font-weight: 500;
+}
+.badge.pending { background: var(--amber-bg); color: var(--amber); }
+.badge.completed { background: var(--green-bg); color: var(--green); }
+.badge.easy { background: var(--green-bg); color: var(--green); }
+.badge.medium { background: var(--amber-bg); color: var(--amber); }
+.badge.hard { background: var(--red-bg); color: var(--red); }
+.badge.yes { background: var(--green-bg); color: var(--green); }
+.badge.no { background: var(--red-bg); color: var(--red); }
+.badge.maybe { background: var(--blue-bg); color: var(--blue); }
+
+.btn-row { display: flex; gap: 6px; }
+
+/* ---- MODAL ---- */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.35);
+  display: none; align-items: center; justify-content: center;
+  z-index: 500; backdrop-filter: blur(3px);
+}
+.modal-overlay.open { display: flex; }
+
+.modal {
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 32px;
+  width: 100%; max-width: 440px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.15);
+  animation: popIn .2s ease;
+}
+@keyframes popIn { from { opacity:0; transform: scale(.96); } to { opacity:1; transform: scale(1); } }
+
+.modal h2 { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+.modal .modal-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 24px; }
+
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted); margin-bottom: 6px; }
+.field input, .field select, .field textarea {
+  width: 100%; padding: 10px 12px;
+  border: 1.5px solid var(--border); border-radius: 7px;
+  font-family: 'DM Sans', sans-serif; font-size: 13.5px;
+  color: var(--text); background: var(--bg); outline: none;
+  transition: border-color .15s;
+}
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--text); background: var(--surface); }
+.field textarea { resize: vertical; min-height: 80px; }
+
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+
+.btn-full {
+  padding: 10px 18px; border-radius: 7px;
+  font-family: 'DM Sans', sans-serif; font-size: 13.5px; font-weight: 500;
+  cursor: pointer; border: 1.5px solid var(--border);
+  background: var(--surface); color: var(--text);
+  transition: all .15s;
+}
+.btn-full.primary { background: var(--text); color: #fff; border-color: var(--text); }
+.btn-full:hover { background: var(--surface2); }
+.btn-full.primary:hover { opacity: .85; }
+
+/* ---- FILTERS ---- */
+.filter-row { display: flex; gap: 8px; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--border); background: #fafaf8; }
+.filter-row select, .filter-row input {
+  padding: 6px 10px; border: 1.5px solid var(--border); border-radius: 7px;
+  font-family: 'DM Sans', sans-serif; font-size: 13px; background: var(--surface);
+  color: var(--text); outline: none;
+}
+.filter-row select:focus, .filter-row input:focus { border-color: var(--text); }
+.filter-search { flex: 1; }
+
+/* ---- EMPTY STATE ---- */
+.empty-state { padding: 48px 20px; text-align: center; color: var(--text-muted); }
+.empty-state svg { width: 36px; height: 36px; margin-bottom: 12px; opacity: .3; }
+.empty-state p { font-size: 14px; }
+
+/* ---- SCORE BAR ---- */
+.score-bar { display: flex; align-items: center; gap: 8px; }
+.bar-track { flex: 1; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 3px; background: var(--text); }
+.bar-val { font-size: 12px; font-weight: 500; color: var(--text-muted); min-width: 30px; text-align: right; }
+
+/* ---- TOAST ---- */
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  background: var(--text); color: #fff;
+  padding: 12px 18px; border-radius: 9px;
+  font-size: 13.5px; font-weight: 500;
+  box-shadow: 0 4px 16px rgba(0,0,0,.18);
+  transform: translateY(20px); opacity: 0;
+  transition: all .25s; z-index: 999; pointer-events: none;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+
+@media (max-width: 900px) {
+  .sidebar { width: 64px; padding: 20px 10px; }
+  .logo-name, .nav-item span, .nav-label, .admin-email, .logout-btn span { display: none; }
+  .main { margin-left: 64px; padding: 24px; }
+  .stats-row { grid-template-columns: repeat(2,1fr); }
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo-row">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      </svg>
+    </div>
+    <div class="logo-name">Proctor<span>AI</span></div>
+  </div>
+
+  <nav>
+    <span class="nav-label">Overview</span>
+    <button class="nav-item active" onclick="switchTab('overview', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      <span>Dashboard</span>
+    </button>
+
+    <span class="nav-label">Manage</span>
+    <button class="nav-item" onclick="switchTab('candidates', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>Candidates</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('questions', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <span>Questions</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('results', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      <span>Results</span>
+    </button>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="admin-email">{{ admin_email }}</div>
+    <a href="/admin/logout" class="logout-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      <span>Logout</span>
+    </a>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- OVERVIEW TAB -->
+  <div id="tab-overview" class="tab-view active">
+    <div class="page-header">
+      <h1>Dashboard</h1>
+      <p>Welcome back. Here's what's happening today.</p>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Total Candidates</div>
+        <div class="stat-value">{{ candidates|length }}</div>
+        <div class="stat-sub">Registered</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Completed</div>
+        <div class="stat-value">{{ candidates|selectattr('status','equalto','completed')|list|length }}</div>
+        <div class="stat-sub">Interviews done</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Pending</div>
+        <div class="stat-value">{{ candidates|selectattr('status','equalto','pending')|list|length }}</div>
+        <div class="stat-sub">Yet to start</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Questions</div>
+        <div class="stat-value">{{ total_questions }}</div>
+        <div class="stat-sub">Across {{ roles|length }} role(s)</div>
+      </div>
+    </div>
+
+    <!-- Recent results preview -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title">Recent Results</span>
+        <button class="btn-sm" onclick="switchTab('results', document.querySelector('[onclick*=results]'))">View All</button>
+      </div>
+      {% if results %}
+      <table>
+        <thead>
+          <tr>
+            <th>Candidate</th><th>Role</th><th>Score</th><th>Grade</th><th>Recommendation</th><th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in results[:5] %}
+          <tr>
+            <td><strong>{{ r.candidate_name }}</strong></td>
+            <td>{{ r.interview_role }}</td>
+            <td>
+              <div class="score-bar">
+                <div class="bar-track"><div class="bar-fill" style="width:{{ r.overall_score }}%"></div></div>
+                <span class="bar-val">{{ r.overall_score }}%</span>
+              </div>
+            </td>
+            <td><span class="badge">{{ r.grade }}</span></td>
+            <td>
+              {% set rec = r.hire_recommendation|lower %}
+              <span class="badge {% if 'yes' in rec %}yes{% elif 'no' in rec %}no{% else %}maybe{% endif %}">{{ r.hire_recommendation }}</span>
+            </td>
+            <td style="color:var(--text-muted);font-size:12px;">{{ r.created_at[:10] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <p>No results yet. Candidates haven't completed interviews.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- CANDIDATES TAB -->
+  <div id="tab-candidates" class="tab-view">
+    <div class="page-header">
+      <h1>Candidates</h1>
+      <p>Add and manage interview candidates.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title">All Candidates</span>
+        <button class="btn-sm primary" onclick="openModal('addCandidateModal')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Candidate
+        </button>
+      </div>
+      <div class="filter-row">
+        <input class="filter-search" type="text" id="candidateSearch" placeholder="Search by name or role…" oninput="filterCandidates()"/>
+        <select id="candidateStatusFilter" onchange="filterCandidates()">
+          <option value="">All Status</option>
+          <option value="pending">Pending</option>
+          <option value="completed">Completed</option>
+        </select>
+      </div>
+      <table id="candidatesTable">
+        <thead><tr><th>#</th><th>Name</th><th>Role</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for c in candidates %}
+          <tr data-name="{{ c.name|lower }}" data-role="{{ c.interview_role|lower }}" data-status="{{ c.status }}">
+            <td style="color:var(--text-muted);font-family:'DM Mono',monospace;font-size:12px;">{{ loop.index }}</td>
+            <td><strong>{{ c.name }}</strong></td>
+            <td>{{ c.interview_role }}</td>
+            <td><span class="badge {{ c.status }}">{{ c.status|capitalize }}</span></td>
+            <td style="color:var(--text-muted);font-size:12px;">{{ c.created_at[:10] }}</td>
+            <td>
+              <div class="btn-row">
+                {% if c.status == 'completed' %}
+                <button class="btn-sm" onclick="resetCandidate({{ c.id }})">Reset</button>
+                {% endif %}
+                <button class="btn-sm danger" onclick="deleteCandidate({{ c.id }}, this)">Delete</button>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6"><div class="empty-state"><p>No candidates yet.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- QUESTIONS TAB -->
+  <div id="tab-questions" class="tab-view">
+    <div class="page-header">
+      <h1>Questions</h1>
+      <p>Manage interview questions by role.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title">Question Bank</span>
+        <button class="btn-sm primary" onclick="openModal('addQuestionModal')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Question
+        </button>
+      </div>
+      <div class="filter-row">
+        <select id="roleFilter" onchange="filterQuestions()">
+          <option value="">All Roles</option>
+          {% for role in roles %}
+          <option value="{{ role|lower }}">{{ role }}</option>
+          {% endfor %}
+        </select>
+        <select id="diffFilter" onchange="filterQuestions()">
+          <option value="">All Difficulty</option>
+          <option value="easy">Easy</option>
+          <option value="medium">Medium</option>
+          <option value="hard">Hard</option>
+        </select>
+        <input class="filter-search" type="text" id="qSearch" placeholder="Search questions…" oninput="filterQuestions()"/>
+      </div>
+      <table id="questionsTable">
+        <thead><tr><th>#</th><th>Role</th><th>Question</th><th>Category</th><th>Difficulty</th><th>Actions</th></tr></thead>
+        <tbody id="questionsTbody">
+          <tr><td colspan="6"><div class="empty-state"><p>Loading questions…</p></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- RESULTS TAB -->
+  <div id="tab-results" class="tab-view">
+    <div class="page-header">
+      <h1>Results</h1>
+      <p>View all completed interview results and reports.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title">Interview Results</span>
+      </div>
+      {% if results %}
+      <table>
+        <thead><tr><th>#</th><th>Candidate</th><th>Role</th><th>Score</th><th>Grade</th><th>Recommendation</th><th>Cheats</th><th>Date</th><th></th></tr></thead>
+        <tbody>
+          {% for r in results %}
+          <tr>
+            <td style="color:var(--text-muted);font-family:'DM Mono',monospace;font-size:12px;">{{ loop.index }}</td>
+            <td><strong>{{ r.candidate_name }}</strong></td>
+            <td>{{ r.interview_role }}</td>
+            <td>
+              <div class="score-bar">
+                <div class="bar-track"><div class="bar-fill" style="width:{{ r.overall_score }}%"></div></div>
+                <span class="bar-val">{{ r.overall_score }}%</span>
+              </div>
+            </td>
+            <td><span class="badge">{{ r.grade }}</span></td>
+            <td>
+              {% set rec = r.hire_recommendation|lower %}
+              <span class="badge {% if 'yes' in rec %}yes{% elif 'no' in rec %}no{% else %}maybe{% endif %}">{{ r.hire_recommendation }}</span>
+            </td>
+            <td style="font-family:'DM Mono',monospace;font-size:12px;color:{% if r.cheat_count > 0 %}var(--red){% else %}var(--text-muted){% endif %}">{{ r.cheat_count }}</td>
+            <td style="color:var(--text-muted);font-size:12px;">{{ r.created_at[:10] }}</td>
+            <td><button class="btn-sm" onclick="viewResult({{ r.id }})">View</button></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <p>No results yet.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+</main>
+
+<!-- ADD CANDIDATE MODAL -->
+<div class="modal-overlay" id="addCandidateModal">
+  <div class="modal">
+    <h2>Add Candidate</h2>
+    <p class="modal-sub">Register a candidate for an upcoming interview.</p>
+    <div class="field">
+      <label>Full Name</label>
+      <input type="text" id="newCandidateName" placeholder="e.g. Sarah Ahmed"/>
+    </div>
+    <div class="field">
+      <label>Interview Role</label>
+      <input type="text" id="newCandidateRole" placeholder="e.g. Software Engineer"/>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-full" onclick="closeModal('addCandidateModal')">Cancel</button>
+      <button class="btn-full primary" onclick="addCandidate()">Add Candidate</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD QUESTION MODAL -->
+<div class="modal-overlay" id="addQuestionModal">
+  <div class="modal">
+    <h2>Add Question</h2>
+    <p class="modal-sub">Add a question to the interview bank.</p>
+    <div class="field">
+      <label>Role</label>
+      <input type="text" id="qRole" placeholder="e.g. Software Engineer"/>
+    </div>
+    <div class="field">
+      <label>Question</label>
+      <textarea id="qText" placeholder="Enter the interview question…"></textarea>
+    </div>
+    <div class="field">
+      <label>Category</label>
+      <select id="qCategory">
+        <option>Technical</option><option>Behavioral</option><option>Problem Solving</option>
+        <option>Leadership</option><option>Career</option><option>General</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Difficulty</label>
+      <select id="qDifficulty">
+        <option value="Easy">Easy</option><option value="Medium" selected>Medium</option><option value="Hard">Hard</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-full" onclick="closeModal('addQuestionModal')">Cancel</button>
+      <button class="btn-full primary" onclick="addQuestion()">Add Question</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+let allQuestions = [];
+
+// ---- TABS ----
+function switchTab(name, el) {
+  document.querySelectorAll('.tab-view').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (el) el.classList.add('active');
+  if (name === 'questions') loadQuestions();
+}
+
+// ---- MODAL ----
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+});
+
+// ---- TOAST ----
+function toast(msg, duration=2800) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), duration);
+}
+
+// ---- CANDIDATES ----
+function filterCandidates() {
+  const q = document.getElementById('candidateSearch').value.toLowerCase();
+  const s = document.getElementById('candidateStatusFilter').value;
+  document.querySelectorAll('#candidatesTable tbody tr[data-name]').forEach(row => {
+    const nameMatch = row.dataset.name.includes(q) || row.dataset.role.includes(q);
+    const statusMatch = !s || row.dataset.status === s;
+    row.style.display = nameMatch && statusMatch ? '' : 'none';
+  });
+}
+
+async function addCandidate() {
+  const name = document.getElementById('newCandidateName').value.trim();
+  const role = document.getElementById('newCandidateRole').value.trim();
+  if (!name || !role) { toast('Name and role required'); return; }
+  const r = await fetch('/admin/candidates/add', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name, role}) });
+  const d = await r.json();
+  if (d.success) { toast('Candidate added!'); closeModal('addCandidateModal'); location.reload(); }
+  else toast(d.error || 'Error adding candidate');
+}
+
+async function deleteCandidate(id, btn) {
+  if (!confirm('Delete this candidate?')) return;
+  const r = await fetch(`/admin/candidates/delete/${id}`, { method: 'DELETE' });
+  const d = await r.json();
+  if (d.success) { btn.closest('tr').remove(); toast('Candidate removed'); }
+}
+
+async function resetCandidate(id) {
+  if (!confirm('Reset this candidate to pending?')) return;
+  const r = await fetch(`/admin/candidates/reset/${id}`, { method: 'POST' });
+  const d = await r.json();
+  if (d.success) { toast('Candidate reset'); location.reload(); }
+}
+
+// ---- QUESTIONS ----
+async function loadQuestions() {
+  const r = await fetch('/admin/questions');
+  allQuestions = await r.json();
+  renderQuestions(allQuestions);
+}
+
+function renderQuestions(list) {
+  const tbody = document.getElementById('questionsTbody');
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><p>No questions found.</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map((q, i) => `
+    <tr>
+      <td style="color:var(--text-muted);font-family:'DM Mono',monospace;font-size:12px;">${i+1}</td>
+      <td>${q.role}</td>
+      <td style="max-width:320px;">${q.question_text}</td>
+      <td>${q.category}</td>
+      <td><span class="badge ${q.difficulty.toLowerCase()}">${q.difficulty}</span></td>
+      <td><button class="btn-sm danger" onclick="deleteQuestion(${q.id}, this)">Delete</button></td>
+    </tr>
+  `).join('');
+}
+
+function filterQuestions() {
+  const role = document.getElementById('roleFilter').value;
+  const diff = document.getElementById('diffFilter').value;
+  const q = document.getElementById('qSearch').value.toLowerCase();
+  const filtered = allQuestions.filter(item =>
+    (!role || item.role.toLowerCase() === role) &&
+    (!diff || item.difficulty.toLowerCase() === diff) &&
+    (!q || item.question_text.toLowerCase().includes(q))
+  );
+  renderQuestions(filtered);
+}
+
+async function addQuestion() {
+  const role = document.getElementById('qRole').value.trim();
+  const question_text = document.getElementById('qText').value.trim();
+  const category = document.getElementById('qCategory').value;
+  const difficulty = document.getElementById('qDifficulty').value;
+  if (!role || !question_text) { toast('Role and question required'); return; }
+  const r = await fetch('/admin/questions/add', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({role, question_text, category, difficulty}) });
+  const d = await r.json();
+  if (d.success) { toast('Question added!'); closeModal('addQuestionModal'); loadQuestions(); }
+  else toast(d.error || 'Error');
+}
+
+async function deleteQuestion(id, btn) {
+  if (!confirm('Delete this question?')) return;
+  const r = await fetch(`/admin/questions/delete/${id}`, { method: 'DELETE' });
+  const d = await r.json();
+  if (d.success) { btn.closest('tr').remove(); toast('Question deleted'); }
+}
+
+function viewResult(id) { toast('Result detail view — coming soon'); }
+</script>
+</body>
+</html>

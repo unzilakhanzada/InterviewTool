@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ProctorAI — Interview</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f7f6f3;
+    --surface: #ffffff;
+    --surface2: #f2f0ec;
+    --border: #e8e6e0;
+    --text: #1a1a1a;
+    --text-muted: #8a8680;
+    --green: #2d7a4f;
+    --green-bg: #edf7f1;
+    --red: #c0392b;
+    --red-bg: #fdf2f1;
+    --amber: #b45309;
+    --amber-bg: #fef3e2;
+    --blue: #1d4ed8;
+    --blue-bg: #eff3ff;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ===== TOP BAR ===== */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 28px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    flex-shrink: 0;
+  }
+
+  .topbar-left { display: flex; align-items: center; gap: 16px; }
+
+  .logo-row { display: flex; align-items: center; gap: 8px; }
+  .logo-icon { width: 28px; height: 28px; background: var(--text); border-radius: 7px; display: flex; align-items: center; justify-content: center; }
+  .logo-icon svg { width: 14px; height: 14px; }
+  .logo-name { font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 500; color: var(--text); }
+  .logo-name span { color: var(--text-muted); }
+
+  .topbar-divider { width: 1px; height: 20px; background: var(--border); }
+
+  .exam-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  .exam-title strong { color: var(--text); font-weight: 600; }
+
+  .topbar-right { display: flex; align-items: center; gap: 14px; }
+
+  .timer-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+  }
+
+  .timer-wrap svg { width: 13px; height: 13px; color: var(--text-muted); }
+  .timer-wrap.warning { border-color: #f5c6c2; background: var(--red-bg); color: var(--red); }
+
+  .alert-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    opacity: 0;
+    transition: opacity .3s;
+  }
+
+  .alert-pill.show { opacity: 1; }
+  .alert-pill.HIGH { background: var(--red-bg); color: var(--red); border: 1px solid #f5c6c2; }
+  .alert-pill.MEDIUM { background: var(--amber-bg); color: var(--amber); border: 1px solid #f7d89a; }
+  .alert-pill.LOW { background: var(--blue-bg); color: var(--blue); border: 1px solid #c4d4f7; }
+  .alert-pill svg { width: 12px; height: 12px; }
+
+  .q-progress {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ===== BODY LAYOUT ===== */
+  .body-layout {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 280px 1fr 260px;
+    gap: 0;
+    min-height: 0;
+  }
+
+  /* ===== LEFT SIDEBAR ===== */
+  .left-sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 20px 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .sidebar-section-label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  /* Webcam */
+  .webcam-wrap {
+    position: relative;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #1a1a1a;
+    aspect-ratio: 4/3;
+  }
+
+  #webcamVideo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transform: scaleX(-1);
+  }
+
+  .webcam-overlay {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .cam-status {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(0,0,0,0.6);
+    border-radius: 5px;
+    padding: 4px 8px;
+    font-size: 11px;
+    color: rgba(255,255,255,0.8);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .cam-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #ef4444;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  .cam-dot.ok { background: #22c55e; animation: none; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .4; }
+  }
+
+  /* Question list */
+  .q-list { display: flex; flex-direction: column; gap: 5px; }
+
+  .q-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background .15s;
+    border: 1px solid transparent;
+  }
+
+  .q-item:hover { background: var(--surface2); }
+  .q-item.active { background: var(--text); color: #fff; }
+  .q-item.answered { border-color: var(--border); background: var(--green-bg); }
+  .q-item.answered .q-num { background: var(--green); color: #fff; }
+
+  .q-num {
+    width: 22px; height: 22px;
+    border-radius: 5px;
+    background: var(--surface2);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .q-item.active .q-num { background: rgba(255,255,255,0.15); color: #fff; }
+
+  .q-item-text {
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ===== MAIN CONTENT ===== */
+  .main-content {
+    padding: 28px 32px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .question-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px 30px;
+  }
+
+  .q-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 500;
+    font-family: 'DM Mono', monospace;
+    border: 1px solid;
+  }
+
+  .badge-category { background: var(--blue-bg); color: var(--blue); border-color: #c4d4f7; }
+  .badge-easy { background: var(--green-bg); color: var(--green); border-color: #b8dfc9; }
+  .badge-medium { background: var(--amber-bg); color: var(--amber); border-color: #f7d89a; }
+  .badge-hard { background: var(--red-bg); color: var(--red); border-color: #f5c6c2; }
+
+  .question-text {
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.55;
+    letter-spacing: -.2px;
+  }
+
+  /* Answer area */
+  .answer-area {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .answer-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  .answer-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .7px;
+    color: var(--text-muted);
+  }
+
+  .word-count {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  #answerTextarea {
+    width: 100%;
+    min-height: 180px;
+    padding: 18px 20px;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14.5px;
+    line-height: 1.65;
+    color: var(--text);
+    background: var(--surface);
+    resize: vertical;
+    outline: none;
+  }
+
+  #answerTextarea::placeholder { color: #c4c0b8; }
+
+  .answer-footer {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .btn {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity .15s, transform .1s;
+    border: none;
+  }
+
+  .btn:hover:not(:disabled) { opacity: .82; }
+  .btn:active:not(:disabled) { transform: scale(.99); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn svg { width: 14px; height: 14px; }
+
+  .btn-primary { background: var(--text); color: #fff; }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-success { background: var(--green); color: #fff; }
+
+  .btn .spinner {
+    width: 13px; height: 13px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+    display: none;
+  }
+
+  .btn.loading .spinner { display: block; }
+  .btn.loading .btn-label { display: none; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Feedback card */
+  .feedback-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px 24px;
+    display: none;
+    animation: slideDown .3s ease;
+  }
+
+  .feedback-card.show { display: block; }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .feedback-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .feedback-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .score-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .score-high { background: var(--green-bg); color: var(--green); border: 1px solid #b8dfc9; }
+  .score-mid { background: var(--amber-bg); color: var(--amber); border: 1px solid #f7d89a; }
+  .score-low { background: var(--red-bg); color: var(--red); border: 1px solid #f5c6c2; }
+
+  .feedback-text {
+    font-size: 13.5px;
+    color: var(--text);
+    line-height: 1.6;
+    margin-bottom: 14px;
+  }
+
+  .feedback-lists {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .feedback-list h4 {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .feedback-list ul { list-style: none; }
+
+  .feedback-list li {
+    font-size: 13px;
+    color: var(--text);
+    padding: 3px 0 3px 16px;
+    position: relative;
+  }
+
+  .feedback-list li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 10px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+  }
+
+  .strengths li::before { background: var(--green); }
+  .improvements li::before { background: var(--amber); }
+
+  /* Nav buttons */
+  .nav-buttons {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* ===== RIGHT SIDEBAR ===== */
+  .right-sidebar {
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    padding: 20px 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .cheat-log {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+
+  .log-empty {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-align: center;
+    padding: 16px 0;
+    font-style: italic;
+  }
+
+  .log-item {
+    padding: 8px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    animation: logIn .2s ease;
+  }
+
+  @keyframes logIn {
+    from { opacity: 0; transform: translateX(6px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  .log-item .log-type {
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 2px;
+  }
+
+  .log-item .log-detail {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .log-item.HIGH { border-left: 3px solid var(--red); }
+  .log-item.HIGH .log-type { color: var(--red); }
+  .log-item.MEDIUM { border-left: 3px solid var(--amber); }
+  .log-item.MEDIUM .log-type { color: var(--amber); }
+  .log-item.LOW { border-left: 3px solid var(--blue); }
+  .log-item.LOW .log-type { color: var(--blue); }
+
+  .stats-mini { display: flex; flex-direction: column; gap: 8px; }
+
+  .stat-mini-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 12.5px;
+  }
+
+  .stat-mini-item .stat-label { color: var(--text-muted); }
+  .stat-mini-item .stat-val {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  /* Finish button */
+  .finish-section {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .btn-finish {
+    width: 100%;
+    padding: 11px;
+    background: var(--green);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity .15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+
+  .btn-finish:hover { opacity: .85; }
+  .btn-finish:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-finish svg { width: 14px; height: 14px; }
+
+  /* Loading overlay */
+  .loading-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(247,246,243,0.9);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+    gap: 14px;
+    display: none;
+  }
+
+  .loading-overlay.show { display: flex; }
+
+  .loading-spinner {
+    width: 36px; height: 36px;
+    border: 3px solid var(--border);
+    border-top-color: var(--text);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+
+  .loading-overlay p {
+    font-size: 14px;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* Confirm modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 998;
+    display: none;
+    padding: 20px;
+  }
+
+  .modal-backdrop.show { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.12);
+    animation: modalIn .25s ease;
+  }
+
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(.96); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  .modal h3 { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+  .modal p { font-size: 14px; color: var(--text-muted); line-height: 1.5; margin-bottom: 24px; }
+
+  .modal-actions { display: flex; gap: 10px; }
+  .modal-actions button { flex: 1; padding: 10px; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; }
+  .btn-cancel-modal { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-confirm-modal { background: var(--green); color: #fff; border: none; }
+
+  @media (max-width: 900px) {
+    .body-layout { grid-template-columns: 1fr; }
+    .left-sidebar, .right-sidebar { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo-row">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+      </div>
+      <div class="logo-name">Proctor<span>AI</span></div>
+    </div>
+    <div class="topbar-divider"></div>
+    <div class="exam-title">
+      <strong id="topCandidateName">Candidate</strong> · <span id="topExamTitle">Interview</span>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div id="alertPill" class="alert-pill">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <span id="alertPillText"></span>
+    </div>
+    <div class="q-progress" id="qProgress">Q 1 / 1</div>
+    <div class="timer-wrap" id="timerWrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span id="timerDisplay">00:00</span>
+    </div>
+  </div>
+</div>
+
+<!-- BODY -->
+<div class="body-layout">
+
+  <!-- LEFT SIDEBAR -->
+  <div class="left-sidebar">
+    <div>
+      <div class="sidebar-section-label">Webcam Monitor</div>
+      <div class="webcam-wrap">
+        <video id="webcamVideo" autoplay muted playsinline></video>
+        <div class="webcam-overlay">
+          <div class="cam-status">
+            <div class="cam-dot" id="camDot"></div>
+            <span id="camStatusText">Initializing…</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="sidebar-section-label">Questions</div>
+      <div class="q-list" id="qList">
+        <!-- populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-content">
+
+    <!-- Question card -->
+    <div class="question-card" id="questionCard">
+      <div class="q-meta" id="qMeta"></div>
+      <div class="question-text" id="questionText">Loading questions…</div>
+    </div>
+
+    <!-- Answer area -->
+    <div class="answer-area">
+      <div class="answer-toolbar">
+        <div class="answer-label">Your Answer</div>
+        <div class="word-count"><span id="wordCountNum">0</span> words</div>
+      </div>
+      <textarea id="answerTextarea" placeholder="Type your answer here. Be thorough and specific — the AI evaluator rewards detailed, structured responses…"></textarea>
+      <div class="answer-footer">
+        <button class="btn btn-secondary" id="prevBtn" onclick="navigate(-1)" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          <span class="btn-label">Previous</span>
+        </button>
+        <button class="btn btn-primary" id="submitAnswerBtn" onclick="submitCurrentAnswer()">
+          <span class="btn-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-right:3px;width:13px;height:13px"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            Submit Answer
+          </span>
+          <span class="spinner"></span>
+        </button>
+        <button class="btn btn-secondary" id="nextBtn" onclick="navigate(1)" disabled>
+          <span class="btn-label">Next</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Feedback card -->
+    <div class="feedback-card" id="feedbackCard">
+      <div class="feedback-header">
+        <div class="feedback-title">AI Evaluation</div>
+        <div class="score-pill" id="scorePill">—</div>
+      </div>
+      <div class="feedback-text" id="feedbackText"></div>
+      <div class="feedback-lists">
+        <div class="feedback-list strengths">
+          <h4>Strengths</h4>
+          <ul id="strengthsList"></ul>
+        </div>
+        <div class="feedback-list improvements">
+          <h4>Areas to Improve</h4>
+          <ul id="improvementsList"></ul>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT SIDEBAR -->
+  <div class="right-sidebar">
+    <div>
+      <div class="sidebar-section-label">Session Stats</div>
+      <div class="stats-mini" id="sessionStats">
+        <div class="stat-mini-item">
+          <span class="stat-label">Answered</span>
+          <span class="stat-val" id="statAnswered">0 / 0</span>
+        </div>
+        <div class="stat-mini-item">
+          <span class="stat-label">Avg Score</span>
+          <span class="stat-val" id="statAvgScore">—</span>
+        </div>
+        <div class="stat-mini-item">
+          <span class="stat-label">Cheat Alerts</span>
+          <span class="stat-val" id="statCheatCount">0</span>
+        </div>
+        <div class="stat-mini-item">
+          <span class="stat-label">Tab Switches</span>
+          <span class="stat-val" id="statTabSwitches">0</span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="sidebar-section-label">Activity Log</div>
+      <div class="cheat-log" id="cheatLog">
+        <div class="log-empty">No alerts so far.</div>
+      </div>
+    </div>
+
+    <div class="finish-section">
+      <button class="btn-finish" id="finishBtn" onclick="showFinishModal()" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Finish Interview
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Loading overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-spinner"></div>
+  <p id="loadingText">Generating report…</p>
+</div>
+
+<!-- Finish modal -->
+<div class="modal-backdrop" id="finishModal">
+  <div class="modal">
+    <h3>Finish Interview?</h3>
+    <p>Once submitted, you cannot return. Make sure you've answered all questions. Your results will be sent to the administrator.</p>
+    <div class="modal-actions">
+      <button class="btn-cancel-modal" onclick="hideFinishModal()">Cancel</button>
+      <button class="btn-confirm-modal" onclick="finishInterview()">Yes, Submit</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ========== STATE ==========
+  const params = new URLSearchParams(window.location.search);
+  const CANDIDATE_NAME = params.get('name') || 'Candidate';
+  const EXAM_TITLE     = params.get('title') || 'General Interview';
+
+  let questions      = [];
+  let currentQ       = 0;
+  let answers        = [];   // { question, answer, score, feedback, strengths, improvements }
+  let cheatCount     = 0;
+  let tabSwitches    = 0;
+  let sessionSeconds = 0;
+  let timerInterval  = null;
+  let analysisInterval = null;
+  let alertTimeout   = null;
+  let stream         = null;
+
+  // ========== INIT ==========
+  document.getElementById('topCandidateName').textContent = CANDIDATE_NAME;
+  document.getElementById('topExamTitle').textContent = EXAM_TITLE;
+
+  window.addEventListener('DOMContentLoaded', async () => {
+    startTimer();
+    await initWebcam();
+    await loadQuestions();
+    initProctoring();
+  });
+
+  // ========== TIMER ==========
+  function startTimer() {
+    timerInterval = setInterval(() => {
+      sessionSeconds++;
+      const m = String(Math.floor(sessionSeconds / 60)).padStart(2, '0');
+      const s = String(sessionSeconds % 60).padStart(2, '0');
+      document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+    }, 1000);
+  }
+
+  // ========== WEBCAM ==========
+  async function initWebcam() {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      document.getElementById('webcamVideo').srcObject = stream;
+      document.getElementById('camDot').classList.add('ok');
+      document.getElementById('camStatusText').textContent = 'Live';
+
+      // request fullscreen
+      try {
+        await document.documentElement.requestFullscreen();
+      } catch(e) {}
+
+    } catch(e) {
+      document.getElementById('camStatusText').textContent = 'No Camera';
+      addLogItem('CAM_ERROR', 'Webcam access denied', 'HIGH');
+    }
+  }
+
+  // ========== LOAD QUESTIONS ==========
+  async function loadQuestions() {
+    try {
+      const res = await fetch('/api/get-questions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role: EXAM_TITLE })
+      });
+      const data = await res.json();
+      if (data.success && data.questions.length) {
+        questions = data.questions;
+        answers   = questions.map(() => ({ answer: '', score: 0, submitted: false }));
+        renderQList();
+        showQuestion(0);
+        document.getElementById('finishBtn').disabled = false;
+        updateStats();
+      }
+    } catch(e) {
+      document.getElementById('questionText').textContent = 'Failed to load questions. Please refresh.';
+    }
+  }
+
+  // ========== RENDER QUESTION LIST ==========
+  function renderQList() {
+    const list = document.getElementById('qList');
+    list.innerHTML = '';
+    questions.forEach((q, i) => {
+      const item = document.createElement('div');
+      item.className = `q-item${i === currentQ ? ' active' : ''}${answers[i]?.submitted ? ' answered' : ''}`;
+      item.dataset.index = i;
+      item.innerHTML = `
+        <div class="q-num">${i + 1}</div>
+        <div class="q-item-text">${q.question}</div>
+      `;
+      item.addEventListener('click', () => navigateTo(i));
+      list.appendChild(item);
+    });
+    document.getElementById('qProgress').textContent = `Q ${currentQ + 1} / ${questions.length}`;
+  }
+
+  // ========== SHOW QUESTION ==========
+  function showQuestion(idx) {
+    if (idx < 0 || idx >= questions.length) return;
+    currentQ = idx;
+
+    const q = questions[idx];
+    const diffClass = { Easy: 'badge-easy', Medium: 'badge-medium', Hard: 'badge-hard' }[q.difficulty] || 'badge-medium';
+
+    document.getElementById('qMeta').innerHTML = `
+      <span class="badge badge-category">${q.category || 'General'}</span>
+      <span class="badge ${diffClass}">${q.difficulty || 'Medium'}</span>
+    `;
+    document.getElementById('questionText').textContent = q.question;
+
+    // restore saved answer
+    document.getElementById('answerTextarea').value = answers[idx]?.answer || '';
+    updateWordCount();
+
+    // restore feedback if already submitted
+    if (answers[idx]?.submitted) {
+      showFeedback(answers[idx]);
+    } else {
+      document.getElementById('feedbackCard').classList.remove('show');
+    }
+
+    // button states
+    document.getElementById('prevBtn').disabled = idx === 0;
+    document.getElementById('nextBtn').disabled = idx === questions.length - 1;
+
+    renderQList();
+    document.getElementById('qProgress').textContent = `Q ${idx + 1} / ${questions.length}`;
+  }
+
+  // ========== NAVIGATION ==========
+  function navigate(dir) {
+    saveCurrentAnswer();
+    navigateTo(currentQ + dir);
+  }
+
+  function navigateTo(idx) {
+    saveCurrentAnswer();
+    showQuestion(idx);
+  }
+
+  function saveCurrentAnswer() {
+    if (answers[currentQ] !== undefined) {
+      answers[currentQ].answer = document.getElementById('answerTextarea').value;
+    }
+  }
+
+  // ========== SUBMIT ANSWER ==========
+  async function submitCurrentAnswer() {
+    const answer = document.getElementById('answerTextarea').value.trim();
+    const btn = document.getElementById('submitAnswerBtn');
+
+    btn.classList.add('loading');
+    btn.disabled = true;
+
+    answers[currentQ].answer = answer;
+
+    try {
+      const res = await fetch('/api/evaluate-answer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question: questions[currentQ].question,
+          answer,
+          role: EXAM_TITLE
+        })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        answers[currentQ] = {
+          ...answers[currentQ],
+          question: questions[currentQ].question,
+          score: data.score,
+          feedback: data.feedback,
+          strengths: data.strengths,
+          improvements: data.improvements,
+          verdict: data.verdict,
+          submitted: true
+        };
+        showFeedback(answers[currentQ]);
+        renderQList();
+        updateStats();
+      }
+    } catch(e) {
+      // Fallback
+      answers[currentQ].submitted = true;
+      renderQList();
+    } finally {
+      btn.classList.remove('loading');
+      btn.disabled = false;
+    }
+  }
+
+  // ========== SHOW FEEDBACK ==========
+  function showFeedback(ans) {
+    const card = document.getElementById('feedbackCard');
+    const score = ans.score || 0;
+    const scoreClass = score >= 7 ? 'score-high' : score >= 4 ? 'score-mid' : 'score-low';
+
+    document.getElementById('scorePill').className = `score-pill ${scoreClass}`;
+    document.getElementById('scorePill').textContent = `${score}/10 · ${ans.verdict || 'Evaluated'}`;
+    document.getElementById('feedbackText').textContent = ans.feedback || '';
+
+    const sl = document.getElementById('strengthsList');
+    sl.innerHTML = (ans.strengths || []).map(s => `<li>${s}</li>`).join('');
+
+    const il = document.getElementById('improvementsList');
+    il.innerHTML = (ans.improvements || []).map(s => `<li>${s}</li>`).join('');
+
+    card.classList.add('show');
+  }
+
+  // ========== WORD COUNT ==========
+  function updateWordCount() {
+    const text = document.getElementById('answerTextarea').value.trim();
+    const words = text ? text.split(/\s+/).length : 0;
+    document.getElementById('wordCountNum').textContent = words;
+  }
+
+  document.getElementById('answerTextarea').addEventListener('input', updateWordCount);
+
+  // ========== STATS ==========
+  function updateStats() {
+    const submitted = answers.filter(a => a.submitted);
+    const total = questions.length;
+    document.getElementById('statAnswered').textContent = `${submitted.length} / ${total}`;
+
+    if (submitted.length > 0) {
+      const avg = submitted.reduce((s, a) => s + (a.score || 0), 0) / submitted.length;
+      document.getElementById('statAvgScore').textContent = avg.toFixed(1) + '/10';
+    }
+    document.getElementById('statCheatCount').textContent = cheatCount;
+    document.getElementById('statTabSwitches').textContent = tabSwitches;
+  }
+
+  // ========== PROCTORING ==========
+  function initProctoring() {
+    // Tab visibility
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        tabSwitches++;
+        addLogItem('TAB_SWITCH', 'Switched to another tab', 'MEDIUM');
+        updateStats();
+        fetch('/api/log-tab-switch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ candidate: CANDIDATE_NAME })
+        }).catch(() => {});
+      }
+    });
+
+    // Fullscreen exit
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement) {
+        addLogItem('FULLSCREEN_EXIT', 'Exited fullscreen mode', 'MEDIUM');
+        showAlert('Please stay in fullscreen mode!', 'MEDIUM');
+        fetch('/api/log-fullscreen-exit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ candidate: CANDIDATE_NAME })
+        }).catch(() => {});
+      }
+    });
+
+    // Webcam analysis every 5s
+    analysisInterval = setInterval(analyzeFrame, 5000);
+  }
+
+  async function analyzeFrame() {
+    const video = document.getElementById('webcamVideo');
+    if (!video.srcObject) return;
+
+    const canvas = document.createElement('canvas');
+    canvas.width  = video.videoWidth  || 320;
+    canvas.height = video.videoHeight || 240;
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+    const frameData = canvas.toDataURL('image/jpeg', 0.6);
+
+    try {
+      const res = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ frame: frameData, candidate: CANDIDATE_NAME })
+      });
+      const data = await res.json();
+
+      if (data.alerts && data.alerts.length) {
+        const top = data.alerts[0];
+        showAlert(top.message, top.severity);
+        addLogItem(top.type, top.message, top.severity);
+        cheatCount++;
+        updateStats();
+      }
+    } catch(e) {}
+  }
+
+  function showAlert(msg, severity) {
+    const pill = document.getElementById('alertPill');
+    document.getElementById('alertPillText').textContent = msg;
+    pill.className = `alert-pill show ${severity || 'LOW'}`;
+
+    if (alertTimeout) clearTimeout(alertTimeout);
+    alertTimeout = setTimeout(() => {
+      pill.classList.remove('show');
+    }, 4000);
+  }
+
+  function addLogItem(type, detail, severity) {
+    const log = document.getElementById('cheatLog');
+    const empty = log.querySelector('.log-empty');
+    if (empty) empty.remove();
+
+    const item = document.createElement('div');
+    item.className = `log-item ${severity || 'LOW'}`;
+    item.innerHTML = `
+      <div class="log-type">${type.replace('_', ' ')}</div>
+      <div class="log-detail">${detail}</div>
+    `;
+    log.insertBefore(item, log.firstChild);
+  }
+
+  // ========== FINISH ==========
+  function showFinishModal() {
+    document.getElementById('finishModal').classList.add('show');
+  }
+
+  function hideFinishModal() {
+    document.getElementById('finishModal').classList.remove('show');
+  }
+
+  async function finishInterview() {
+    hideFinishModal();
+    saveCurrentAnswer();
+
+    if (analysisInterval) clearInterval(analysisInterval);
+    if (timerInterval) clearInterval(timerInterval);
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    try { await document.exitFullscreen(); } catch(e) {}
+
+    document.getElementById('loadingText').textContent = 'Generating your report…';
+    document.getElementById('loadingOverlay').classList.add('show');
+
+    try {
+      const res = await fetch('/api/final-report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          candidate: CANDIDATE_NAME,
+          exam_title: EXAM_TITLE,
+          answers: answers.filter(a => a.submitted),
+          cheat_count: cheatCount
+        })
+      });
+      const report = await res.json();
+      sessionStorage.setItem('proctor_report', JSON.stringify({
+        ...report,
+        candidate: CANDIDATE_NAME,
+        exam_title: EXAM_TITLE,
+        duration: sessionSeconds,
+        cheat_count: cheatCount
+      }));
+      window.location.href = '/result';
+    } catch(e) {
+      document.getElementById('loadingOverlay').classList.remove('show');
+      alert('Failed to submit interview. Please try again.');
+    }
+  }
+</script>
+</body>
+</html>
